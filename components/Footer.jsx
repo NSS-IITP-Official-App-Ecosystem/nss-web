@@ -11,6 +11,10 @@ import { FaFacebook, FaLinkedin, FaTwitter } from "react-icons/fa6";
 export default function Footer() {
     const pathname = usePathname();
 
+    if (pathname?.startsWith('/admin')) {
+        return null;
+    }
+
     const handleSamePageScroll = (e, href) => {
         if (pathname === href) {
             e.preventDefault();
