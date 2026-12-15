@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Layers,
   Plus,
-  RotateCcw,
   ShieldCheck,
   Users,
   ArrowRight,
@@ -38,7 +37,6 @@ export default function AdminDashboardPage() {
     megaEvents,
     users,
     pendingUsersCount,
-    resetDemoData,
   } = useAdmin();
 
   const wingMap = useMemo(() => {
@@ -94,15 +92,6 @@ export default function AdminDashboardPage() {
                 New Event
               </Link>
             </PermissionGate>
-            <button
-              type="button"
-              onClick={resetDemoData}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-xs font-semibold border border-white/15 cursor-pointer transition-colors"
-              title="Reset local demo preview state"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Demo
-            </button>
           </div>
         </div>
 

@@ -148,7 +148,7 @@ function AdminLoginContent() {
       if (user?.requiresEmailVerification) {
         setSuccessMessage(
           user.message ||
-            'Registration successful. Please verify your @iitp.ac.in email and wait for Super Admin approval.'
+          'Registration successful. Please verify your @iitp.ac.in email and wait for Super Admin approval.'
         );
         setMode('login');
         setPassword('');
@@ -194,13 +194,13 @@ function AdminLoginContent() {
           <div className="mt-12 max-w-md space-y-4">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-amber-300">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Institutional Access Only (@iitp.ac.in)
+              @iitp.ac.in Accounts Only
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-              Role-Based NSS Administration Portal
+              NSS IIT Patna Admin Portal
             </h1>
             <p className="text-sm sm:text-base text-white/75 leading-relaxed">
-              Manage wing events, mega campaigns, and curated event media with granular role permissions and Super Admin approval controls.
+              Sign in to manage NSS events, activities, and media for your wing.
             </p>
           </div>
         </div>
@@ -208,11 +208,11 @@ function AdminLoginContent() {
         <div className="relative z-10 mt-10 pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/75">
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <span>Strict @iitp.ac.in domain gate on OAuth and email sign-in</span>
+            <span>Use your IIT Patna Microsoft or @iitp.ac.in email account</span>
           </div>
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <span>New accounts enter pending review until approved by Super Admin</span>
+            <span>New accounts require admin approval before first use</span>
           </div>
         </div>
       </div>
@@ -377,7 +377,7 @@ function AdminLoginContent() {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                    placeholder="Enter your password"
                     className={cn(
                       'w-full pl-9 pr-10 py-2 rounded-xl border bg-slate-50/60 focus:bg-white text-sm focus:outline-none focus:border-amber-500',
                       fieldErrors.password ? 'border-rose-400' : 'border-slate-200'
@@ -407,7 +407,7 @@ function AdminLoginContent() {
                     type={showPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                    placeholder="Re-enter your password"
                     className={cn(
                       'w-full px-3.5 py-2 rounded-xl border bg-slate-50/60 focus:bg-white text-sm focus:outline-none focus:border-amber-500',
                       fieldErrors.confirmPassword ? 'border-rose-400' : 'border-slate-200'
