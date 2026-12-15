@@ -35,6 +35,7 @@ function formatRange(start, end) {
 export default function AdminMegaEventsPage() {
   const { currentUser, megaEvents, events, deleteMegaEvent } = useAdmin();
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const eventMap = useMemo(() => {
@@ -120,24 +121,29 @@ export default function AdminMegaEventsPage() {
                           </span>
                           <button
                             type="button"
+                            disabled={deletingId === me.id}
                             onClick={async () => {
                               setActionError(null);
+                              setDeletingId(me.id);
                               try {
                                 await deleteMegaEvent(me.id);
                                 setConfirmDeleteId(null);
                               } catch (err) {
                                 setActionError(err?.message || 'Failed to delete Mega Event.');
                                 setConfirmDeleteId(null);
+                              } finally {
+                                setDeletingId(null);
                               }
                             }}
-                            className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed"
                           >
-                            Yes
+                            {deletingId === me.id ? 'Deleting...' : 'Yes'}
                           </button>
                           <button
                             type="button"
+                            disabled={deletingId === me.id}
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-1 rounded-lg bg-white text-slate-600 text-[11px] font-semibold border border-slate-200 cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-white text-slate-600 text-[11px] font-semibold border border-slate-200 cursor-pointer disabled:opacity-60"
                           >
                             No
                           </button>

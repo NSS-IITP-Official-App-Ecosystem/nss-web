@@ -39,6 +39,7 @@ export default function AdminEventsPage() {
   const [wingFilter, setWingFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const wingMap = useMemo(() => {
@@ -219,24 +220,29 @@ export default function AdminEventsPage() {
                         </span>
                         <button
                           type="button"
+                          disabled={deletingId === ev.id}
                           onClick={async () => {
                             setActionError(null);
+                            setDeletingId(ev.id);
                             try {
                               await deleteEvent(ev.id);
                               setConfirmDeleteId(null);
                             } catch (err) {
                               setActionError(err?.message || 'Failed to delete event.');
                               setConfirmDeleteId(null);
+                            } finally {
+                              setDeletingId(null);
                             }
                           }}
-                          className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed"
                         >
-                          Yes
+                          {deletingId === ev.id ? 'Deleting...' : 'Yes'}
                         </button>
                         <button
                           type="button"
+                          disabled={deletingId === ev.id}
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-2 py-1 rounded-lg bg-white text-slate-600 text-[11px] font-semibold border border-slate-200 cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-white text-slate-600 text-[11px] font-semibold border border-slate-200 cursor-pointer disabled:opacity-60"
                         >
                           No
                         </button>

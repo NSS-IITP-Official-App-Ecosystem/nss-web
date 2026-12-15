@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Clock, LogOut, RefreshCw, ShieldX, Sparkles } from 'lucide-react';
+import { Clock, LogOut, RefreshCw, ShieldX } from 'lucide-react';
 import { ADMIN_STATUSES } from '@/lib/auth/constants';
 import { StatusBadge } from '@/components/admin/StatusBadge';
 import { useAdmin } from '../AdminContext';
@@ -16,8 +16,6 @@ export default function AdminPendingPage() {
     currentUser,
     signOut,
     refreshWorkspace,
-    demoPersonas,
-    switchPersona,
   } = useAdmin();
   const [checking, setChecking] = useState(false);
 
@@ -33,17 +31,7 @@ export default function AdminPendingPage() {
   }, [hydrated, currentUser, router]);
 
   if (!hydrated || !currentUser) {
-    const handleCheckStatus = async () => {
-    setChecking(true);
-    try {
-      await refreshWorkspace?.();
-      router.refresh();
-    } finally {
-      setChecking(false);
-    }
-  };
-
-  return (
+    return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="w-8 h-8 border-3 border-amber-500 border-t-transparent rounded-full animate-spin" />
       </div>
@@ -141,33 +129,6 @@ export default function AdminPendingPage() {
             Sign Out
           </button>
         </div>
-
-        {/* Preview switcher so reviewer can jump to Super Admin and approve this user */}
-        {demoPersonas.length > 0 && (
-          <div className="pt-4 border-t border-slate-100 text-left">
-            <label
-              htmlFor="pending-demo-switch"
-              className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 mb-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              Frontend Preview: Switch Persona
-            </label>
-            <select
-              id="pending-demo-switch"
-              value={currentUser.id}
-              onChange={(e) => {
-                switchPersona(e.target.value);
-              }}
-              className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-950"
-            >
-              {demoPersonas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
         <Link
           href="/"
