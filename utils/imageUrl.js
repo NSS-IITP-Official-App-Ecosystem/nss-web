@@ -1,6 +1,8 @@
+import { normalizeMediaUrl } from '@/lib/storage/event-media';
+
 /**
  * Safely resolves an image URL for Next.js <Image /> and <img> components.
- * Prevents "Failed to parse src on next/image", unconfigured host errors, and HTML page injection (e.g. Google Drive login redirects).
+ * Prevents "Failed to parse src on next/image", unconfigured host errors, and normalizes public Google Drive share links.
  * 
  * @param {string} url - The raw URL or path from database/storage/JSON
  * @param {string} fallback - A valid local/absolute image path to use if url is invalid
@@ -18,15 +20,13 @@ export function resolveImageUrl(url, fallback = '/home_slider/nss_home.jpg') {
     if (trimmed.endsWith('/')) {
         return fallback;
     }
-    // Google Drive share pages (e.g. https://drive.google.com/open?id=... or lh3.googleusercontent.com/d/...) 
-    // return HTML login pages instead of raw images when accessed by Next.js server/browser without auth.
-    if (trimmed.includes('drive.google.com') || trimmed.includes('accounts.google.com') || trimmed.includes('googleusercontent.com')) {
+    if (trimmed.includes('accounts.google.com')) {
         return fallback;
     }
-    // If it already starts with http://, https://, /, or data:, return as is
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/') || trimmed.startsWith('data:')) {
-        return trimmed;
+    const normalized = normalizeMediaUrl(trimmed);
+    // Reject unconvertible Drive URLs that don't resolve to a thumbnail endpoint
+    if (normalized.includes('drive.google.com') && !normalized.includes('/thumbnail?id=')) {
+        return fallback;
     }
-    // If it is a relative path like 'events/photo.jpg' or 'units/chetna.jpg', prepend leading slash '/'
-    return `/${trimmed}`;
+    return normalized || fallback;
 }

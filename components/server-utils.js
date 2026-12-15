@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import p from 'node:path';
 import mediaManifest from '@/data/media_manifest.json';
+import { extractGoogleDriveFileId, normalizeMediaUrl } from '@/lib/storage/event-media';
 
 const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.heic', '.bmp'];
 const VIDEO_EXTS = ['.mp4', '.mov', '.avi', '.mkv', '.webm', '.wmv'];
@@ -80,6 +81,14 @@ export const resolveMediaUrls = async (mediaUrls) => {
 
     for (const url of mediaUrls) {
         if (!url) continue;
+        // Normalize public Google Drive links into direct renderable thumbnail URLs
+        if (extractGoogleDriveFileId(url)) {
+            resolved.push({
+                url: normalizeMediaUrl(url),
+                type: 'image'
+            });
+            continue;
+        }
         const cleanPath = url.startsWith('/') ? url.slice(1) : url;
         const ext = p.extname(cleanPath).toLowerCase();
 
