@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Loader2,
   Search,
   Settings2,
   ShieldCheck,
@@ -25,17 +26,28 @@ export default function AdminUsersPage() {
     quickSetUserStatus,
   } = useAdmin();
 
-  const [statusTab, setStatusTab] = useState('all');
+  const [statusTab, setStatusTab] = useState(ADMIN_STATUSES.APPROVED);
   const [search, setSearch] = useState('');
   const [editingUser, setEditingUser] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [actionSuccess, setActionSuccess] = useState(null);
 
   const handleQuickStatus = async (userId, nextStatus) => {
     setActionError(null);
+    setActionSuccess(null);
+    setPendingAction({ userId, status: nextStatus });
     try {
-      await quickSetUserStatus(userId, nextStatus);
+      const updated = await quickSetUserStatus(userId, nextStatus);
+      setActionSuccess(
+        `${updated?.fullName || 'User'} has been ${
+          nextStatus === ADMIN_STATUSES.APPROVED ? 'approved' : 'rejected'
+        }.`
+      );
     } catch (err) {
       setActionError(err?.message || 'Failed to update user status.');
+    } finally {
+      setPendingAction(null);
     }
   };
 
@@ -95,6 +107,12 @@ export default function AdminUsersPage() {
           <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{actionError}</span>
+          </div>
+        )}
+        {actionSuccess && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{actionSuccess}</span>
           </div>
         )}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -210,36 +228,59 @@ export default function AdminUsersPage() {
 
                 {/* Actions */}
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {user.adminStatus !== ADMIN_STATUSES.APPROVED && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleQuickStatus(user.id, ADMIN_STATUSES.APPROVED)
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Approve
-                    </button>
-                  )}
+                  {user.adminStatus !== ADMIN_STATUSES.APPROVED && (() => {
+                    const isApproving =
+                      pendingAction?.userId === user.id &&
+                      pendingAction?.status === ADMIN_STATUSES.APPROVED;
+                    const isBusy = pendingAction?.userId === user.id;
+                    return (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          handleQuickStatus(user.id, ADMIN_STATUSES.APPROVED)
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        {isApproving ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        )}
+                        {isApproving ? 'Approving...' : 'Approve'}
+                      </button>
+                    );
+                  })()}
 
-                  {user.adminStatus === ADMIN_STATUSES.PENDING && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleQuickStatus(user.id, ADMIN_STATUSES.REJECTED)
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer transition-colors"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Reject
-                    </button>
-                  )}
+                  {user.adminStatus === ADMIN_STATUSES.PENDING && (() => {
+                    const isRejecting =
+                      pendingAction?.userId === user.id &&
+                      pendingAction?.status === ADMIN_STATUSES.REJECTED;
+                    const isBusy = pendingAction?.userId === user.id;
+                    return (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          handleQuickStatus(user.id, ADMIN_STATUSES.REJECTED)
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-60 disabled:cursor-not-allowed text-rose-700 text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        {isRejecting ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5" />
+                        )}
+                        {isRejecting ? 'Rejecting...' : 'Reject'}
+                      </button>
+                    );
+                  })()}
 
                   <button
                     type="button"
+                    disabled={pendingAction?.userId === user.id}
                     onClick={() => setEditingUser(user)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
                   >
                     <Settings2 className="w-3.5 h-3.5" />
                     Configure Access

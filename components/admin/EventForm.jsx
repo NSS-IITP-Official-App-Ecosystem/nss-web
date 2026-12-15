@@ -34,6 +34,7 @@ import {
   uploadEventMedia,
 } from '@/lib/storage/event-media';
 import { resolveImageUrl } from '@/utils/imageUrl';
+import mediaManifest from '@/data/media_manifest.json';
 import { WingBadge } from './StatusBadge';
 import { cn } from '@/components/utils';
 
@@ -56,6 +57,38 @@ function toDatetimeLocalValue(isoOrDate) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
     date.getDate()
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function resolveRepoFolderImages(folderPath) {
+  if (!folderPath || typeof folderPath !== 'string') return [];
+  const cleanRel = folderPath
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '')
+    .trim();
+  if (!cleanRel) return [];
+
+  const normKey = cleanRel.toLowerCase();
+  let entries = mediaManifest[normKey];
+
+  if (!entries) {
+    const altKey = normKey.includes('environmental')
+      ? normKey.replace('environmental', 'enviornmental')
+      : normKey.includes('enviornmental')
+        ? normKey.replace('enviornmental', 'environmental')
+        : null;
+    if (altKey) {
+      entries = mediaManifest[altKey];
+    }
+  }
+
+  if (!Array.isArray(entries)) return [];
+
+  return entries
+    .filter((item) => item?.mime === 'image' && item?.fileName)
+    .map((item) => ({
+      fileName: item.fileName,
+      url: `/${cleanRel}/${item.fileName}`,
+    }));
 }
 
 function getSourceBadge(sourceType, url) {
@@ -301,6 +334,38 @@ export default function EventForm({
     setMediaItems((prev) =>
       prev.map((m) => ({ ...m, is_thumbnail: m.id === targetId }))
     );
+  };
+
+  const expandRepoFolder = (targetItem, selectedImageUrl = null) => {
+    const folderImages = resolveRepoFolderImages(targetItem.media_url);
+    if (folderImages.length === 0) return;
+
+    const shouldBecomeCover = Boolean(selectedImageUrl || targetItem.is_thumbnail);
+
+    setMediaItems((prev) => {
+      const next = [];
+      for (const m of prev) {
+        if (m.id !== targetItem.id) {
+          next.push(
+            selectedImageUrl ? { ...m, is_thumbnail: false } : m
+          );
+          continue;
+        }
+        folderImages.forEach((img, idx) => {
+          const isThumb = selectedImageUrl
+            ? img.url === selectedImageUrl
+            : shouldBecomeCover && idx === 0;
+          next.push({
+            id: `media-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            media_url: img.url,
+            caption: targetItem.caption || '',
+            is_thumbnail: isThumb,
+            sourceType: 'repo',
+          });
+        });
+      }
+      return next;
+    });
   };
 
   const updateMediaCaption = (targetId, caption) => {
@@ -792,8 +857,11 @@ export default function EventForm({
               const isRepoFolder =
                 item.sourceType === 'repo' &&
                 !item.media_url.match(/\.(jpg|jpeg|png|webp|gif|svg)$/i);
+              const folderImages = isRepoFolder
+                ? resolveRepoFolderImages(item.media_url)
+                : [];
               const previewSrc = isRepoFolder
-                ? '/home_slider/nss_home.jpg'
+                ? folderImages[0]?.url || '/placeholder.svg'
                 : resolveImageUrl(item.media_url);
 
               return (
@@ -821,7 +889,9 @@ export default function EventForm({
                           badge.cls
                         )}
                       >
-                        {badge.label}
+                        {isRepoFolder
+                          ? `Repo Folder · ${folderImages.length}`
+                          : badge.label}
                       </span>
                     </div>
                     {item.is_thumbnail && (
@@ -843,6 +913,46 @@ export default function EventForm({
                           {formatFileSize(item.meta.compressedSize)}
                         </p>
                       )}
+
+                      {isRepoFolder && folderImages.length > 0 && (
+                        <div className="mt-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-medium text-slate-600">
+                              Click an image to set as cover:
+                            </span>
+                            {canManageMedia && (
+                              <button
+                                type="button"
+                                onClick={() => expandRepoFolder(item)}
+                                className="text-[#00256d] hover:underline font-semibold cursor-pointer"
+                              >
+                                Expand all
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex gap-1.5 overflow-x-auto pb-1">
+                            {folderImages.map((img) => (
+                              <button
+                                key={img.url}
+                                type="button"
+                                disabled={!canManageMedia}
+                                onClick={() => expandRepoFolder(item, img.url)}
+                                title={`Set ${img.fileName} as cover thumbnail`}
+                                className="relative w-12 h-12 rounded-lg overflow-hidden border border-slate-200 hover:border-amber-500 hover:ring-2 hover:ring-amber-400/30 shrink-0 transition-all cursor-pointer disabled:cursor-default group"
+                              >
+                                <Image
+                                  src={img.url}
+                                  alt={img.fileName}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <input
                         type="text"
                         value={item.caption}
