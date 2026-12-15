@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -21,7 +21,7 @@ import { userAccessSchema } from '@/lib/validators/admin-user.schema';
 import { StatusBadge, WingBadge } from './StatusBadge';
 import { cn } from '@/components/utils';
 
-function UserAccessModalContent({ user, wings = [], onClose, onSave }) {
+function UserAccessModalContent({ user, wings = [], isSelf = false, onClose, onSave }) {
   const initialRole = ASSIGNABLE_ROLES.includes(user.role)
     ? user.role
     : ROLES.VOLUNTEER;
@@ -45,6 +45,16 @@ function UserAccessModalContent({ user, wings = [], onClose, onSave }) {
   );
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !saving) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, saving]);
 
   const groupedPermissions = useMemo(() => {
     return PERMISSION_DEFINITIONS.reduce((acc, def) => {
@@ -121,8 +131,16 @@ function UserAccessModalContent({ user, wings = [], onClose, onSave }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+      onClick={() => {
+        if (!saving) onClose();
+      }}
+    >
+      <div
+        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50/70">
           <div className="flex items-center gap-3 min-w-0">
@@ -192,9 +210,10 @@ function UserAccessModalContent({ user, wings = [], onClose, onSave }) {
                   <button
                     key={st.id}
                     type="button"
+                    disabled={isSelf && st.id !== ADMIN_STATUSES.APPROVED}
                     onClick={() => setAdminStatus(st.id)}
                     className={cn(
-                      'py-2 px-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer',
+                      'py-2 px-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
                       adminStatus === st.id
                         ? `${st.cls} ring-2 ring-offset-1 ring-current/20`
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -228,8 +247,9 @@ function UserAccessModalContent({ user, wings = [], onClose, onSave }) {
               <select
                 id="user-role-select"
                 value={role}
+                disabled={isSelf}
                 onChange={(e) => applyRolePreset(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
               >
                 {ASSIGNABLE_ROLES.map((r) => (
                   <option key={r} value={r}>
@@ -391,6 +411,7 @@ function UserAccessModalContent({ user, wings = [], onClose, onSave }) {
 export default function UserAccessModal({
   user,
   wings = [],
+  isSelf = false,
   isOpen,
   onClose,
   onSave,
@@ -402,6 +423,7 @@ export default function UserAccessModal({
       key={user.id}
       user={user}
       wings={wings}
+      isSelf={isSelf}
       onClose={onClose}
       onSave={onSave}
     />

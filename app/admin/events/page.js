@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   AlertCircle,
   Calendar,
@@ -16,10 +17,42 @@ import {
 import { PERMISSIONS } from '@/lib/auth/constants';
 import { canManageAnyWing, hasPermission } from '@/lib/auth/permissions';
 import { detectMediaSource } from '@/lib/storage/event-media';
+import { resolveImageUrl } from '@/utils/imageUrl';
+import mediaManifest from '@/data/media_manifest.json';
 import PermissionGate from '@/components/admin/PermissionGate';
 import { WingBadge } from '@/components/admin/StatusBadge';
 import AdminGuard from '../AdminGuard';
 import { useAdmin } from '../AdminContext';
+
+function resolveEventCoverPreview(mediaList = []) {
+  if (!Array.isArray(mediaList) || mediaList.length === 0) return null;
+  const target = mediaList.find((m) => m.is_thumbnail) || mediaList[0];
+  if (!target?.media_url) return null;
+
+  const isFile = /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(target.media_url);
+  if (isFile || target.media_url.startsWith('http')) {
+    return resolveImageUrl(target.media_url);
+  }
+
+  const cleanRel = target.media_url
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '')
+    .trim();
+  const normKey = cleanRel.toLowerCase();
+  const entries =
+    mediaManifest[normKey] ||
+    (normKey.includes('environmental')
+      ? mediaManifest[normKey.replace('environmental', 'enviornmental')]
+      : normKey.includes('enviornmental')
+        ? mediaManifest[normKey.replace('enviornmental', 'environmental')]
+        : null);
+
+  if (Array.isArray(entries)) {
+    const firstImg = entries.find((item) => item?.mime === 'image' && item?.fileName);
+    if (firstImg) return `/${cleanRel}/${firstImg.fileName}`;
+  }
+  return null;
+}
 
 function formatEventDate(dateStr) {
   if (!dateStr) return 'Date TBD';
@@ -156,13 +189,28 @@ export default function AdminEventsPage() {
                 (ev.media || []).map((m) => m.sourceType || detectMediaSource(m.media_url))
               )
             );
+            const coverPreview = resolveEventCoverPreview(ev.media);
 
             return (
               <div
                 key={ev.id}
                 className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-slate-300 transition-colors"
               >
-                <div className="space-y-2 min-w-0 flex-1">
+                <div className="flex items-start gap-4 min-w-0 flex-1">
+                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    {coverPreview ? (
+                      <Image
+                        src={coverPreview}
+                        alt={ev.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="w-5 h-5 text-slate-300" />
+                    )}
+                  </div>
+                  <div className="space-y-2 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-bold text-slate-900">
                       {ev.title}
@@ -197,6 +245,7 @@ export default function AdminEventsPage() {
                       {mediaCount} media {mediaCount === 1 ? 'item' : 'items'}
                       {mediaKinds.length > 0 && ` (${mediaKinds.join(', ')})`}
                     </span>
+                  </div>
                   </div>
                 </div>
 

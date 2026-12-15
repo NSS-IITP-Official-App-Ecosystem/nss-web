@@ -223,8 +223,8 @@ export function AdminProvider({ children }) {
       };
     }
 
-    const { data: listener } = browserSupabase.auth.onAuthStateChange(() => {
-      if (active) {
+    const { data: listener } = browserSupabase.auth.onAuthStateChange((event) => {
+      if (active && event !== 'INITIAL_SESSION') {
         loadAdminWorkspace();
       }
     });
@@ -410,12 +410,10 @@ export function AdminProvider({ children }) {
         megaEvents,
         currentUser,
         pendingUsersCount,
-        demoPersonas: [],
         signInWithEmail,
         registerWithEmail,
         signInWithMicrosoft,
         signOut,
-        switchPersona: () => {},
         createEvent,
         updateEvent,
         deleteEvent,
@@ -424,7 +422,6 @@ export function AdminProvider({ children }) {
         deleteMegaEvent,
         updateUserAccess,
         quickSetUserStatus,
-        resetDemoData: loadAdminWorkspace,
         refreshWorkspace: loadAdminWorkspace,
       }}
     >

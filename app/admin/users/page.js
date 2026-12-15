@@ -103,6 +103,20 @@ export default function AdminUsersPage() {
         </div>
 
         {/* Status Tabs & Search */}
+        {counts.pending > 0 && statusTab !== ADMIN_STATUSES.PENDING && (
+          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>
+              <strong>{counts.pending}</strong> pending {counts.pending === 1 ? 'account is' : 'accounts are'} waiting for your approval.
+            </span>
+            <button
+              type="button"
+              onClick={() => setStatusTab(ADMIN_STATUSES.PENDING)}
+              className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] cursor-pointer transition-colors"
+            >
+              Review Pending
+            </button>
+          </div>
+        )}
         {actionError && (
           <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -304,6 +318,7 @@ export default function AdminUsersPage() {
       <UserAccessModal
         user={editingUser}
         wings={wings}
+        isSelf={editingUser?.id === currentUser?.id}
         isOpen={Boolean(editingUser)}
         onClose={() => setEditingUser(null)}
         onSave={updateUserAccess}
