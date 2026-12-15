@@ -18,8 +18,6 @@ export default function AdminGuard({
     currentUser,
     wings,
     pendingUsersCount,
-    demoPersonas,
-    switchPersona,
     signOut,
   } = useAdmin();
 
@@ -60,9 +58,6 @@ export default function AdminGuard({
       wings={wings}
       pendingUsersCount={pendingUsersCount}
       onSignOut={handleSignOut}
-      demoPersonas={demoPersonas}
-      activePersonaId={currentUser.id}
-      onSwitchPersona={switchPersona}
     >
       {hasAccess ? (
         children

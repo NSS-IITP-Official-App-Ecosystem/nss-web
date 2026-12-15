@@ -16,7 +16,6 @@ import {
   ChevronRight,
   Compass,
   History,
-  Sparkles,
 } from 'lucide-react';
 import { PERMISSIONS } from '@/lib/auth/constants';
 import { hasAnyPermission, hasPermission } from '@/lib/auth/permissions';
@@ -28,9 +27,6 @@ export default function AdminShell({
   wings = [],
   pendingUsersCount = 0,
   onSignOut,
-  demoPersonas = [],
-  activePersonaId,
-  onSwitchPersona,
   children,
 }) {
   const pathname = usePathname();
@@ -264,28 +260,7 @@ export default function AdminShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {demoPersonas.length > 0 && onSwitchPersona && (
-              <div className="flex items-center gap-2 bg-amber-50/90 border border-amber-200 rounded-xl px-2.5 py-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0 hidden sm:block" />
-                <label htmlFor="demo-persona-select" className="text-[11px] font-semibold text-amber-800 hidden md:inline">
-                  Preview Role:
-                </label>
-                <select
-                  id="demo-persona-select"
-                  value={activePersonaId || ''}
-                  onChange={(e) => onSwitchPersona(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-amber-950 focus:outline-none cursor-pointer"
-                >
-                  {demoPersonas.map((persona) => (
-                    <option key={persona.id} value={persona.id}>
-                      {persona.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
+          <div className="flex items-center gap-3" />
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">

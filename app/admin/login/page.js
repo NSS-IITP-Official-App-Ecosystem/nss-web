@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   Mail,
   ShieldCheck,
@@ -70,6 +71,7 @@ function AdminLoginContent() {
   );
   const [successMessage, setSuccessMessage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [msLoading, setMsLoading] = useState(false);
 
   const redirectAfterAuth = (user) => {
     if (user?.adminStatus === ADMIN_STATUSES.APPROVED) {
@@ -82,6 +84,7 @@ function AdminLoginContent() {
   const handleMicrosoftLogin = async () => {
     setFormError(null);
     setSuccessMessage(null);
+    setMsLoading(true);
     setLoading(true);
     try {
       await signInWithMicrosoft(nextParam);
@@ -91,6 +94,7 @@ function AdminLoginContent() {
       } else {
         setFormError(err?.message || 'Microsoft sign-in failed.');
       }
+      setMsLoading(false);
       setLoading(false);
     }
   };
@@ -251,10 +255,19 @@ function AdminLoginContent() {
               type="button"
               disabled={loading}
               onClick={handleMicrosoftLogin}
-              className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <MicrosoftIcon />
-              <span>Continue with Microsoft (@iitp.ac.in)</span>
+              {msLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-slate-600" />
+                  <span>Redirecting to Microsoft...</span>
+                </>
+              ) : (
+                <>
+                  <MicrosoftIcon />
+                  <span>Continue with Microsoft (@iitp.ac.in)</span>
+                </>
+              )}
             </button>
 
             <div className="relative flex items-center py-1">
