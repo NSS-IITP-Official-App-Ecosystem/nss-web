@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   Calendar,
   Edit3,
   Image as ImageIcon,
@@ -38,6 +39,7 @@ export default function AdminEventsPage() {
   const [wingFilter, setWingFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [actionError, setActionError] = useState(null);
 
   const wingMap = useMemo(() => {
     const map = new Map();
@@ -95,6 +97,12 @@ export default function AdminEventsPage() {
         </div>
 
         {/* Filters */}
+        {actionError && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+        )}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -212,8 +220,14 @@ export default function AdminEventsPage() {
                         <button
                           type="button"
                           onClick={async () => {
-                            await deleteEvent(ev.id);
-                            setConfirmDeleteId(null);
+                            setActionError(null);
+                            try {
+                              await deleteEvent(ev.id);
+                              setConfirmDeleteId(null);
+                            } catch (err) {
+                              setActionError(err?.message || 'Failed to delete event.');
+                              setConfirmDeleteId(null);
+                            }
                           }}
                           className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
                         >

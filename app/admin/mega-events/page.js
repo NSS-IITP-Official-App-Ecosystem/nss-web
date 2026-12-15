@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   CalendarRange,
   Edit3,
   Layers,
@@ -34,6 +35,7 @@ function formatRange(start, end) {
 export default function AdminMegaEventsPage() {
   const { currentUser, megaEvents, events, deleteMegaEvent } = useAdmin();
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [actionError, setActionError] = useState(null);
 
   const eventMap = useMemo(() => {
     const map = new Map();
@@ -67,6 +69,12 @@ export default function AdminMegaEventsPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-4">
+          {actionError && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{actionError}</span>
+            </div>
+          )}
           {megaEvents.map((me) => {
             const linked = (me.events || []).map((id) => eventMap.get(id)).filter(Boolean);
             return (
@@ -113,8 +121,14 @@ export default function AdminMegaEventsPage() {
                           <button
                             type="button"
                             onClick={async () => {
-                              await deleteMegaEvent(me.id);
-                              setConfirmDeleteId(null);
+                              setActionError(null);
+                              try {
+                                await deleteMegaEvent(me.id);
+                                setConfirmDeleteId(null);
+                              } catch (err) {
+                                setActionError(err?.message || 'Failed to delete Mega Event.');
+                                setConfirmDeleteId(null);
+                              }
                             }}
                             className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
                           >

@@ -15,6 +15,7 @@ import {
   ExternalLink,
   ChevronRight,
   Compass,
+  History,
   Sparkles,
 } from 'lucide-react';
 import { PERMISSIONS } from '@/lib/auth/constants';
@@ -67,6 +68,12 @@ export default function AdminShell({
         PERMISSIONS.USERS_APPROVE,
         PERMISSIONS.ROLES_MANAGE,
       ]),
+    },
+    {
+      label: 'Audit Logs',
+      href: '/admin/audit-logs',
+      icon: History,
+      visible: hasPermission(access, PERMISSIONS.AUDIT_VIEW),
     },
   ].filter((item) => item.visible);
 

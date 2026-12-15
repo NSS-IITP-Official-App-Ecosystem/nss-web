@@ -1,299 +1,239 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import mediaManifest from '@/data/media_manifest.json';
+import { createClient as createBrowserSupabaseClient } from '@/utils/supabase/client';
 import {
   ADMIN_STATUSES,
-  PERMISSIONS,
-  ROLE_PRESETS,
+  ALL_PERMISSION_KEYS,
   ROLES,
 } from '@/lib/auth/constants';
-import { isIitpEmail } from '@/lib/auth/permissions';
-
-const STORAGE_KEY = 'nss_admin_frontend_state_v1';
-
-export const INITIAL_WINGS = [
-  {
-    id: 'w-teaching',
-    name: 'Teaching and Technical Wing',
-    slug: 'teaching-and-technical',
-    description:
-      'Regular evening classes, homework guidance, computer literacy, and digital skill workshops.',
-  },
-  {
-    id: 'w-rural',
-    name: 'Rural Development',
-    slug: 'rural-development',
-    description:
-      'Vocational training, solar installations, self-help groups, and government welfare awareness.',
-  },
-  {
-    id: 'w-environment',
-    name: 'Environment Wing',
-    slug: 'environment',
-    description:
-      'Campus cleanliness campaigns, seasonal tree plantation drives, and sustainability lectures.',
-  },
-  {
-    id: 'w-dnc',
-    name: 'DNC Wing',
-    slug: 'dnc',
-    description:
-      'Graphic design, multimedia production, event photography, and visual storytelling.',
-  },
-  {
-    id: 'w-prerna',
-    name: 'Prerna Wing',
-    slug: 'prerna',
-    description:
-      'Health camps, blood donation drives, legal literacy, street play awareness, and clothing drives.',
-  },
-];
-
-export const INITIAL_COLLABORATORS = [
-  { id: 'c0000000-0000-0000-0000-000000000008', name: 'NSMCH Bihta' },
-  { id: 'c0000000-0000-0000-0000-000000000009', name: 'TAL Blood Aid' },
-  { id: 'c0000000-0000-0000-0000-000000000010', name: 'Bhakti Vedanta Club (BVC)' },
-];
-
-export const INITIAL_USERS = [
-  {
-    id: 'u-super-admin',
-    fullName: 'Dr. Somanath Pradhan',
-    email: 'pic_nss@iitp.ac.in',
-    rollNumber: '',
-    role: ROLES.SUPER_ADMIN,
-    adminStatus: ADMIN_STATUSES.APPROVED,
-    permissions: [...ROLE_PRESETS[ROLES.SUPER_ADMIN].permissions],
-    allWings: true,
-    allowedWingIds: [],
-    requestedAt: '2026-07-02T10:00:00Z',
-  },
-  {
-    id: 'u-gen-sec',
-    fullName: 'Ade Balakrishna',
-    email: 'ade.balakrishna@iitp.ac.in',
-    rollNumber: '2201EE04',
-    role: ROLES.GENERAL_SECRETARY,
-    adminStatus: ADMIN_STATUSES.APPROVED,
-    permissions: [...ROLE_PRESETS[ROLES.GENERAL_SECRETARY].permissions],
-    allWings: true,
-    allowedWingIds: [],
-    requestedAt: '2026-07-05T11:30:00Z',
-  },
-  {
-    id: 'u-env-sec',
-    fullName: 'Aditi Kashyap',
-    email: 'aditi_2301ce12@iitp.ac.in',
-    rollNumber: '2301CE12',
-    role: ROLES.CELL_SECRETARY,
-    adminStatus: ADMIN_STATUSES.APPROVED,
-    permissions: [...ROLE_PRESETS[ROLES.CELL_SECRETARY].permissions],
-    allWings: false,
-    allowedWingIds: ['w-environment'],
-    requestedAt: '2026-07-10T09:15:00Z',
-  },
-  {
-    id: 'u-volunteer',
-    fullName: 'Rohit Roy',
-    email: 'rohit_2401cs31@iitp.ac.in',
-    rollNumber: '2401CS31',
-    role: ROLES.VOLUNTEER,
-    adminStatus: ADMIN_STATUSES.APPROVED,
-    permissions: [PERMISSIONS.EVENTS_VIEW],
-    allWings: false,
-    allowedWingIds: ['w-prerna'],
-    requestedAt: '2026-07-12T14:20:00Z',
-  },
-  {
-    id: 'u-pending-1',
-    fullName: 'Ananya Verma',
-    email: 'ananya_2401me18@iitp.ac.in',
-    rollNumber: '2401ME18',
-    role: ROLES.CELL_SECRETARY,
-    adminStatus: ADMIN_STATUSES.PENDING,
-    permissions: [],
-    allWings: false,
-    allowedWingIds: [],
-    requestedAt: '2026-10-12T08:40:00Z',
-  },
-  {
-    id: 'u-pending-2',
-    fullName: 'Karan Raj',
-    email: 'karan_2401ai09@iitp.ac.in',
-    rollNumber: '2401AI09',
-    role: ROLES.VOLUNTEER,
-    adminStatus: ADMIN_STATUSES.PENDING,
-    permissions: [],
-    allWings: false,
-    allowedWingIds: [],
-    requestedAt: '2026-10-13T16:05:00Z',
-  },
-  {
-    id: 'u-rejected-1',
-    fullName: 'Demo Rejected Account',
-    email: 'former_2101ee99@iitp.ac.in',
-    rollNumber: '2101EE99',
-    role: ROLES.VOLUNTEER,
-    adminStatus: ADMIN_STATUSES.REJECTED,
-    permissions: [],
-    allWings: false,
-    allowedWingIds: [],
-    requestedAt: '2026-09-01T12:00:00Z',
-  },
-];
-
-export const INITIAL_EVENTS = [
-  {
-    id: 'e0000000-0000-0000-0000-000000000101',
-    title: 'Health Check-up Campaign for Safai Mitras',
-    venue: 'Gymkhana, IIT Patna',
-    details:
-      'Part of the Swachhata Hi Seva campaign. A basic health screening and awareness drive focused on personal health, hygiene, and essential medical guidance for campus safai mitras and support workers.',
-    event_date: '2026-10-01T10:00:00+05:30',
-    wing_ids: ['w-prerna'],
-    tags: ['Health', 'Swachhata Hi Seva', 'Community Welfare'],
-    resources: [],
-    collaborators: ['c0000000-0000-0000-0000-000000000008'],
-    media: [
-      {
-        id: 'm-101',
-        media_url: 'events/2025-2026/prerna/health check up camp (5th april 2026)',
-        caption: 'Campus medical checkup camp folder',
-        is_thumbnail: true,
-        sourceType: 'repo',
-      },
-    ],
-  },
-  {
-    id: 'e0000000-0000-0000-0000-000000000102',
-    title: 'Swachhata Hi Seva Cleanliness Drive 02',
-    venue: 'Gate 2, IIT Patna',
-    details:
-      'The second day of the two-day campus-wide cleanliness campaign aimed at promoting waste segregation, plastic-free zones, and environmental responsibility.',
-    event_date: '2026-10-02T08:00:00+05:30',
-    wing_ids: ['w-environment'],
-    tags: ['Environment', 'Cleanliness Drive', 'Swachhata Hi Seva'],
-    resources: ['https://nss.iitp.ac.in/reports/shs-day2.pdf'],
-    collaborators: [],
-    media: [
-      {
-        id: 'm-102',
-        media_url: 'events/2025-2026/environmental/cleanliness drive (28th march 2026)',
-        caption: 'Cleanliness drive gallery',
-        is_thumbnail: true,
-        sourceType: 'repo',
-      },
-    ],
-  },
-  {
-    id: 'e0000000-0000-0000-0000-000000000103',
-    title: 'Evening Digital Literacy Workshop',
-    venue: 'Tutorial Block, IIT Patna',
-    details:
-      'Interactive evening workshop teaching basic spreadsheet skills, internet safety, and coding fundamentals to students from neighboring Bihta schools.',
-    event_date: '2026-10-18T17:00:00+05:30',
-    wing_ids: ['w-teaching'],
-    tags: ['Education', 'Workshop'],
-    resources: [],
-    collaborators: [],
-    media: [
-      {
-        id: 'm-103',
-        media_url: '/home_slider/nss_home.jpg',
-        caption: 'Volunteers mentoring school children',
-        is_thumbnail: true,
-        sourceType: 'repo',
-      },
-    ],
-  },
-  {
-    id: 'e0000000-0000-0000-0000-000000000104',
-    title: 'Amhara Village Sanitation & Solar Awareness',
-    venue: 'Amhara Village, Bihta',
-    details:
-      'Field outreach drive surveying rural sanitation access and demonstrating low-cost solar lighting setups with village panchayat volunteers.',
-    event_date: '2026-11-08T09:30:00+05:30',
-    wing_ids: ['w-rural', 'w-environment'],
-    tags: ['Rural Outreach', 'Environment', 'Awareness'],
-    resources: [],
-    collaborators: [],
-    media: [
-      {
-        id: 'm-104',
-        media_url: '/home_slider/SWACHHATA_HI_SEVA.jpeg',
-        caption: 'Outreach banner',
-        is_thumbnail: true,
-        sourceType: 'repo',
-      },
-    ],
-  },
-];
-
-export const INITIAL_MEGA_EVENTS = [
-  {
-    id: 'me-2026-shs',
-    title: 'Swachhata Hi Seva Campaign 2026',
-    description:
-      'Multi-day cleanliness, health checkup, and sustainability outreach across IIT Patna campus and neighboring Bihta communities.',
-    start_date: '2026-10-01T00:00:00Z',
-    end_date: '2026-10-05T23:59:59Z',
-    events: [
-      'e0000000-0000-0000-0000-000000000101',
-      'e0000000-0000-0000-0000-000000000102',
-    ],
-  },
-];
+import { isIitpEmail, isSuperAdmin } from '@/lib/auth/permissions';
+import {
+  loginWithEmailAction,
+  registerWithEmailAction,
+  signInWithMicrosoftAction,
+  signOutAdminAction,
+} from '@/app/admin/login/actions';
+import {
+  createEventAction,
+  deleteEventAction,
+  listEventsAction,
+  updateEventAction,
+} from '@/app/admin/events/actions';
+import {
+  createMegaEventAction,
+  deleteMegaEventAction,
+  listMegaEventsAction,
+  updateMegaEventAction,
+} from '@/app/admin/mega-events/actions';
+import {
+  approveUserAction,
+  listUsersAction,
+  rejectUserAction,
+  updateUserAccessAction,
+} from '@/app/admin/users/actions';
 
 const AdminContext = createContext(null);
 
+function buildAccessFromSessionAndProfile(authUser, profile, permRow) {
+  if (!authUser || !isIitpEmail(authUser.email)) return null;
+
+  const role = profile?.role || ROLES.VOLUNTEER;
+  const adminStatus = profile?.admin_status || ADMIN_STATUSES.PENDING;
+  const isSuper = role === ROLES.SUPER_ADMIN;
+
+  return {
+    id: authUser.id,
+    fullName:
+      profile?.full_name ||
+      authUser.user_metadata?.full_name ||
+      authUser.user_metadata?.name ||
+      authUser.email.split('@')[0],
+    email: authUser.email,
+    rollNumber: profile?.roll_number || authUser.user_metadata?.roll_number || '',
+    role,
+    adminStatus,
+    admin_status: adminStatus,
+    permissions:
+      adminStatus !== ADMIN_STATUSES.APPROVED
+        ? []
+        : isSuper
+          ? [...ALL_PERMISSION_KEYS]
+          : Array.isArray(permRow?.permissions)
+            ? permRow.permissions
+            : [],
+    allWings:
+      adminStatus === ADMIN_STATUSES.APPROVED && (isSuper || Boolean(permRow?.all_wings)),
+    all_wings:
+      adminStatus === ADMIN_STATUSES.APPROVED && (isSuper || Boolean(permRow?.all_wings)),
+    allowedWingIds:
+      adminStatus !== ADMIN_STATUSES.APPROVED || isSuper || permRow?.all_wings
+        ? []
+        : Array.isArray(permRow?.allowed_wing_ids)
+          ? permRow.allowed_wing_ids
+          : [],
+    allowed_wing_ids:
+      adminStatus !== ADMIN_STATUSES.APPROVED || isSuper || permRow?.all_wings
+        ? []
+        : Array.isArray(permRow?.allowed_wing_ids)
+          ? permRow.allowed_wing_ids
+          : [],
+  };
+}
+
 export function AdminProvider({ children }) {
-  const [users, setUsers] = useState(INITIAL_USERS);
-  const [events, setEvents] = useState(INITIAL_EVENTS);
-  const [megaEvents, setMegaEvents] = useState(INITIAL_MEGA_EVENTS);
-  const [currentUserId, setCurrentUserId] = useState('u-super-admin');
+  const browserSupabase = useMemo(() => {
+    try {
+      return createBrowserSupabaseClient();
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const [wings, setWings] = useState([]);
+  const [collaborators, setCollaborators] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [megaEvents, setMegaEvents] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [schemaReady, setSchemaReady] = useState(true);
   const [hydrated, setHydrated] = useState(false);
+
+  const loadAdminWorkspace = useCallback(async () => {
+    if (!browserSupabase) {
+      setCurrentUser(null);
+      setEvents([]);
+      setMegaEvents([]);
+      setUsers([]);
+      setHydrated(true);
+      return;
+    }
+
+    try {
+      const { data: userRes } = await browserSupabase.auth.getUser();
+      const authUser = userRes?.user || null;
+
+      if (!authUser || !isIitpEmail(authUser.email)) {
+        setCurrentUser(null);
+        setEvents([]);
+        setMegaEvents([]);
+        setUsers([]);
+        setHydrated(true);
+        return;
+      }
+
+      const [wingsRes, collabRes, profileRes, permRes] = await Promise.all([
+        browserSupabase
+          .from('wings')
+          .select('id, name, slug, description, logo_url')
+          .order('name', { ascending: true }),
+        browserSupabase
+          .from('collaborators')
+          .select('id, name, logo_url, url')
+          .order('name', { ascending: true }),
+        browserSupabase
+          .from('profiles')
+          .select('id, full_name, roll_number, email, role, admin_status')
+          .eq('id', authUser.id)
+          .maybeSingle(),
+        browserSupabase
+          .from('user_permissions')
+          .select('permissions, all_wings, allowed_wing_ids')
+          .eq('user_id', authUser.id)
+          .maybeSingle(),
+      ]);
+
+      setWings(wingsRes?.data || []);
+      setCollaborators(collabRes?.data || []);
+
+      const isSchemaMissing =
+        profileRes?.error?.code === '42703' ||
+        profileRes?.error?.code === '42P01' ||
+        permRes?.error?.code === '42703' ||
+        permRes?.error?.code === '42P01';
+
+      if (isSchemaMissing) {
+        setSchemaReady(false);
+      } else {
+        setSchemaReady(true);
+      }
+
+      const accessObj = buildAccessFromSessionAndProfile(
+        authUser,
+        profileRes?.data || null,
+        permRes?.data || null
+      );
+      setCurrentUser(accessObj);
+
+      if (accessObj && accessObj.adminStatus === ADMIN_STATUSES.APPROVED) {
+        const [evActionRes, meActionRes, usersActionRes] = await Promise.all([
+          listEventsAction(),
+          listMegaEventsAction(),
+          isSuperAdmin(accessObj) ? listUsersAction() : Promise.resolve(null),
+        ]);
+
+        if (evActionRes?.ok && Array.isArray(evActionRes.data)) {
+          setEvents(evActionRes.data);
+        } else {
+          setEvents([]);
+        }
+
+        if (meActionRes?.ok && Array.isArray(meActionRes.data)) {
+          setMegaEvents(meActionRes.data);
+        } else {
+          setMegaEvents([]);
+        }
+
+        if (usersActionRes?.ok && Array.isArray(usersActionRes.data)) {
+          setUsers(usersActionRes.data);
+        } else {
+          setUsers([]);
+        }
+      } else {
+        setEvents([]);
+        setMegaEvents([]);
+        setUsers([]);
+      }
+    } catch {
+      setCurrentUser(null);
+    } finally {
+      setHydrated(true);
+    }
+  }, [browserSupabase]);
 
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
-      if (!active) return;
-      try {
-        const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed.users)) setUsers(parsed.users);
-          if (Array.isArray(parsed.events)) setEvents(parsed.events);
-          if (Array.isArray(parsed.megaEvents)) setMegaEvents(parsed.megaEvents);
-          if (parsed.currentUserId !== undefined) setCurrentUserId(parsed.currentUserId);
-        }
-      } catch {
-        // ignore corrupted local preview cache
-      } finally {
-        if (active) setHydrated(true);
+      if (active) {
+        loadAdminWorkspace();
       }
     });
+
+    if (!browserSupabase?.auth) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const { data: listener } = browserSupabase.auth.onAuthStateChange(() => {
+      if (active) {
+        loadAdminWorkspace();
+      }
+    });
+
     return () => {
       active = false;
+      listener?.subscription?.unsubscribe?.();
     };
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ users, events, megaEvents, currentUserId })
-      );
-    } catch {
-      // ignore storage quota limits
-    }
-  }, [users, events, megaEvents, currentUserId, hydrated]);
-
-  const currentUser = useMemo(
-    () => users.find((u) => u.id === currentUserId) || null,
-    [users, currentUserId]
-  );
+  }, [browserSupabase, loadAdminWorkspace]);
 
   const repoMediaFolders = useMemo(() => {
     return Object.entries(mediaManifest)
@@ -305,117 +245,90 @@ export function AdminProvider({ children }) {
       .sort((a, b) => a.path.localeCompare(b.path));
   }, []);
 
-  const demoPersonas = useMemo(
-    () =>
-      users
-        .filter((u) =>
-          [
-            'u-super-admin',
-            'u-gen-sec',
-            'u-env-sec',
-            'u-volunteer',
-            'u-pending-1',
-            'u-rejected-1',
-          ].includes(u.id)
-        )
-        .map((u) => ({
-          id: u.id,
-          label: `${u.fullName.split(' ')[0]} (${
-            u.adminStatus !== ADMIN_STATUSES.APPROVED
-              ? u.adminStatus
-              : ROLE_PRESETS[u.role]?.shortLabel || u.role
-          })`,
-        })),
-    [users]
-  );
-
-  // Auth actions (frontend state + backend-ready signatures)
-  const signInWithEmail = async ({ email }) => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (!isIitpEmail(cleanEmail)) {
-      throw new Error('Only @iitp.ac.in institutional email addresses are permitted.');
+  const signInWithEmail = async ({ email, password }) => {
+    const res = await loginWithEmailAction({ email, password });
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Unable to sign in.');
     }
-    const existing = users.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (existing) {
-      setCurrentUserId(existing.id);
-      return existing;
-    }
-    // Create a pending session user when testing a brand-new @iitp.ac.in email
-    const newUser = {
-      id: `u-${Date.now()}`,
-      fullName: cleanEmail.split('@')[0].replace(/[._]/g, ' '),
-      email: cleanEmail,
-      rollNumber: '',
-      role: ROLES.VOLUNTEER,
-      adminStatus: ADMIN_STATUSES.PENDING,
-      permissions: [],
-      allWings: false,
-      allowedWingIds: [],
-      requestedAt: new Date().toISOString(),
+    await loadAdminWorkspace();
+    return {
+      id: res.user?.id,
+      email: res.user?.email,
+      adminStatus: res.adminStatus,
+      redirectTo: res.redirectTo,
     };
-    setUsers((prev) => [newUser, ...prev]);
-    setCurrentUserId(newUser.id);
-    return newUser;
   };
 
-  const registerWithEmail = async ({ fullName, email, rollNumber }) => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (!isIitpEmail(cleanEmail)) {
-      throw new Error('Only @iitp.ac.in institutional email addresses are permitted.');
+  const registerWithEmail = async ({
+    fullName,
+    email,
+    rollNumber,
+    password,
+    confirmPassword,
+  }) => {
+    const res = await registerWithEmailAction({
+      fullName,
+      email,
+      rollNumber,
+      password,
+      confirmPassword: confirmPassword ?? password,
+    });
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Unable to register.');
     }
-    const existing = users.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (existing) {
-      throw new Error('An account with this @iitp.ac.in email already exists. Please sign in.');
-    }
-    const newUser = {
-      id: `u-${Date.now()}`,
-      fullName: fullName.trim(),
-      email: cleanEmail,
-      rollNumber: rollNumber?.trim() || '',
-      role: ROLES.VOLUNTEER,
-      adminStatus: ADMIN_STATUSES.PENDING,
-      permissions: [],
-      allWings: false,
-      allowedWingIds: [],
-      requestedAt: new Date().toISOString(),
+    await loadAdminWorkspace();
+    return {
+      email,
+      adminStatus: res.adminStatus || ADMIN_STATUSES.PENDING,
+      requiresEmailVerification: Boolean(res.requiresEmailVerification),
+      redirectTo: res.redirectTo || '/admin/pending',
+      message: res.message,
     };
-    setUsers((prev) => [newUser, ...prev]);
-    setCurrentUserId(newUser.id);
-    return newUser;
   };
 
-  const signInWithMicrosoft = async (simulatedEmail = 'pic_nss@iitp.ac.in') => {
-    if (!isIitpEmail(simulatedEmail)) {
-      throw new Error('iitp_only');
+  const signInWithMicrosoft = async (nextPath = '/admin') => {
+    const res = await signInWithMicrosoftAction(nextPath);
+    if (!res?.ok || !res?.url) {
+      throw new Error(res?.error || 'Microsoft sign-in failed.');
     }
-    return signInWithEmail({ email: simulatedEmail });
+    if (typeof window !== 'undefined') {
+      window.location.href = res.url;
+    }
+    return null;
   };
 
   const signOut = async () => {
-    setCurrentUserId(null);
+    await signOutAdminAction();
+    setCurrentUser(null);
+    setEvents([]);
+    setMegaEvents([]);
+    setUsers([]);
   };
 
-  const switchPersona = (userId) => {
-    setCurrentUserId(userId || null);
-  };
-
-  // Event CRUD
+  // Event CRUD via Server Actions
   const createEvent = async (payload) => {
-    const newEvent = {
-      ...payload,
-      id: `e-${Date.now()}`,
-    };
-    setEvents((prev) => [newEvent, ...prev]);
-    return newEvent;
+    const res = await createEventAction(payload);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to create event.');
+    }
+    setEvents((prev) => [res.data, ...prev]);
+    return res.data;
   };
 
   const updateEvent = async (id, payload) => {
-    setEvents((prev) =>
-      prev.map((ev) => (ev.id === id ? { ...ev, ...payload, id } : ev))
-    );
+    const res = await updateEventAction(id, payload);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to update event.');
+    }
+    setEvents((prev) => prev.map((ev) => (ev.id === id ? res.data : ev)));
+    return res.data;
   };
 
   const deleteEvent = async (id) => {
+    const res = await deleteEventAction(id);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to delete event.');
+    }
     setEvents((prev) => prev.filter((ev) => ev.id !== id));
     setMegaEvents((prev) =>
       prev.map((me) => ({
@@ -425,72 +338,57 @@ export function AdminProvider({ children }) {
     );
   };
 
-  // Mega Event CRUD
+  // Mega Event CRUD via Server Actions
   const createMegaEvent = async (payload) => {
-    const newMega = {
-      ...payload,
-      id: `me-${Date.now()}`,
-    };
-    setMegaEvents((prev) => [newMega, ...prev]);
-    return newMega;
+    const res = await createMegaEventAction(payload);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to create mega event.');
+    }
+    setMegaEvents((prev) => [res.data, ...prev]);
+    return res.data;
   };
 
   const updateMegaEvent = async (id, payload) => {
-    setMegaEvents((prev) =>
-      prev.map((me) => (me.id === id ? { ...me, ...payload, id } : me))
-    );
+    const res = await updateMegaEventAction(id, payload);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to update mega event.');
+    }
+    setMegaEvents((prev) => prev.map((me) => (me.id === id ? res.data : me)));
+    return res.data;
   };
 
   const deleteMegaEvent = async (id) => {
+    const res = await deleteMegaEventAction(id);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to delete mega event.');
+    }
     setMegaEvents((prev) => prev.filter((me) => me.id !== id));
   };
 
-  // User Access Management (Super Admin)
+  // User Access Management via Server Actions
   const updateUserAccess = async (payload) => {
+    const res = await updateUserAccessAction(payload);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to update user access.');
+    }
     setUsers((prev) =>
-      prev.map((u) =>
-        u.id === payload.user_id
-          ? {
-              ...u,
-              role: payload.role,
-              adminStatus: payload.admin_status,
-              permissions: payload.permissions,
-              allWings: payload.all_wings,
-              allowedWingIds: payload.allowed_wing_ids,
-            }
-          : u
-      )
+      prev.map((u) => (u.id === res.data.id ? res.data : u))
     );
+    return res.data;
   };
 
   const quickSetUserStatus = async (userId, nextStatus) => {
-    setUsers((prev) =>
-      prev.map((u) => {
-        if (u.id !== userId) return u;
-        const preset = ROLE_PRESETS[u.role] || ROLE_PRESETS[ROLES.VOLUNTEER];
-        const nextPermissions =
-          nextStatus === ADMIN_STATUSES.APPROVED && (!u.permissions || u.permissions.length === 0)
-            ? [...preset.permissions]
-            : u.permissions;
-        return {
-          ...u,
-          adminStatus: nextStatus,
-          permissions: nextPermissions,
-        };
-      })
-    );
-  };
-
-  const resetDemoData = () => {
-    setUsers(INITIAL_USERS);
-    setEvents(INITIAL_EVENTS);
-    setMegaEvents(INITIAL_MEGA_EVENTS);
-    setCurrentUserId('u-super-admin');
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
+    const res =
+      nextStatus === ADMIN_STATUSES.APPROVED
+        ? await approveUserAction(userId)
+        : await rejectUserAction(userId);
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Failed to update user status.');
     }
+    setUsers((prev) =>
+      prev.map((u) => (u.id === res.data.id ? res.data : u))
+    );
+    return res.data;
   };
 
   const pendingUsersCount = useMemo(
@@ -502,20 +400,22 @@ export function AdminProvider({ children }) {
     <AdminContext.Provider
       value={{
         hydrated,
-        wings: INITIAL_WINGS,
-        collaborators: INITIAL_COLLABORATORS,
+        schemaReady,
+        browserSupabase,
+        wings,
+        collaborators,
         repoMediaFolders,
         users,
         events,
         megaEvents,
         currentUser,
         pendingUsersCount,
-        demoPersonas,
+        demoPersonas: [],
         signInWithEmail,
         registerWithEmail,
         signInWithMicrosoft,
         signOut,
-        switchPersona,
+        switchPersona: () => {},
         createEvent,
         updateEvent,
         deleteEvent,
@@ -524,7 +424,8 @@ export function AdminProvider({ children }) {
         deleteMegaEvent,
         updateUserAccess,
         quickSetUserStatus,
-        resetDemoData,
+        resetDemoData: loadAdminWorkspace,
+        refreshWorkspace: loadAdminWorkspace,
       }}
     >
       {children}

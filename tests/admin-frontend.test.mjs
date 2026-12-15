@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ADMIN_STATUSES, PERMISSIONS, ROLES } from '../lib/auth/constants.js';
+import {
+  ADMIN_STATUSES,
+  ALL_PERMISSION_KEYS,
+  PERMISSIONS,
+  ROLE_PRESETS,
+  ROLES,
+} from '../lib/auth/constants.js';
 import {
   canManageAnyWing,
   canManageWing,
@@ -146,4 +152,28 @@ test('Zod validators enforce domain, event, mega-event, and user access rules', 
     }).success,
     false
   );
+});
+
+test('all 5 ROLE_PRESETS define valid permissions and exclusive Super Admin user management', () => {
+  const expectedRoles = [
+    ROLES.SUPER_ADMIN,
+    ROLES.PIC,
+    ROLES.GENERAL_SECRETARY,
+    ROLES.CELL_SECRETARY,
+    ROLES.VOLUNTEER,
+  ];
+  for (const role of expectedRoles) {
+    const preset = ROLE_PRESETS[role];
+    assert.ok(preset, `Missing preset for role: ${role}`);
+    assert.ok(Array.isArray(preset.permissions) && preset.permissions.length > 0);
+    for (const perm of preset.permissions) {
+      assert.ok(ALL_PERMISSION_KEYS.includes(perm), `Unknown permission ${perm} in ${role}`);
+    }
+    assert.equal(preset.canManageUsers, role === ROLES.SUPER_ADMIN);
+  }
+  assert.equal(ROLE_PRESETS[ROLES.CELL_SECRETARY].allWings, false);
+  assert.equal(ROLE_PRESETS[ROLES.VOLUNTEER].allWings, false);
+  assert.equal(ROLE_PRESETS[ROLES.SUPER_ADMIN].allWings, true);
+  assert.equal(ROLE_PRESETS[ROLES.PIC].allWings, true);
+  assert.equal(ROLE_PRESETS[ROLES.GENERAL_SECRETARY].allWings, true);
 });

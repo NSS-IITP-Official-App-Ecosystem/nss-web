@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ export default function NewAdminEventPage() {
   const router = useRouter();
   const {
     currentUser,
+    browserSupabase,
     wings,
     collaborators,
     repoMediaFolders,
@@ -49,6 +50,7 @@ export default function NewAdminEventPage() {
           collaborators={collaborators}
           repoMediaFolders={repoMediaFolders}
           access={currentUser}
+          supabaseClient={browserSupabase}
           onSubmit={handleCreate}
           onCancel={() => router.push('/admin/events')}
         />

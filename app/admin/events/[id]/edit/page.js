@@ -15,6 +15,7 @@ export default function EditAdminEventPage() {
   const router = useRouter();
   const {
     currentUser,
+    browserSupabase,
     wings,
     collaborators,
     repoMediaFolders,
@@ -75,6 +76,7 @@ export default function EditAdminEventPage() {
             collaborators={collaborators}
             repoMediaFolders={repoMediaFolders}
             access={currentUser}
+            supabaseClient={browserSupabase}
             onSubmit={handleUpdate}
             onCancel={() => router.push('/admin/events')}
           />

@@ -34,10 +34,25 @@ function MicrosoftIcon() {
   );
 }
 
+function getInitialErrorMessage(errorParam) {
+  if (!errorParam) return null;
+  if (errorParam === 'iitp_only') {
+    return 'Sign-in rejected: Only @iitp.ac.in institutional accounts are allowed in the NSS Admin Portal.';
+  }
+  if (errorParam === 'oauth_failed') {
+    return 'Microsoft sign-in could not be completed. Please try again.';
+  }
+  if (errorParam === 'missing_code') {
+    return 'Authentication callback was missing an authorization code. Please try again.';
+  }
+  return `Sign-in error: ${errorParam}`;
+}
+
 function AdminLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const errorParam = searchParams.get('error');
+  const nextParam = searchParams.get('next') || '/admin';
 
   const { signInWithEmail, registerWithEmail, signInWithMicrosoft } = useAdmin();
 
@@ -50,16 +65,15 @@ function AdminLoginContent() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState({});
-  const [formError, setFormError] = useState(
-    errorParam === 'iitp_only'
-      ? 'Sign-in rejected: Only @iitp.ac.in institutional accounts are allowed in the NSS Admin Portal.'
-      : null
+  const [formError, setFormError] = useState(() =>
+    getInitialErrorMessage(errorParam)
   );
+  const [successMessage, setSuccessMessage] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const redirectAfterAuth = (user) => {
     if (user?.adminStatus === ADMIN_STATUSES.APPROVED) {
-      router.push('/admin');
+      router.push(nextParam.startsWith('/admin') ? nextParam : '/admin');
     } else {
       router.push('/admin/pending');
     }
@@ -67,17 +81,16 @@ function AdminLoginContent() {
 
   const handleMicrosoftLogin = async () => {
     setFormError(null);
+    setSuccessMessage(null);
     setLoading(true);
     try {
-      const user = await signInWithMicrosoft('pic_nss@iitp.ac.in');
-      redirectAfterAuth(user);
+      await signInWithMicrosoft(nextParam);
     } catch (err) {
       if (err?.message === 'iitp_only') {
         setFormError('Only @iitp.ac.in Microsoft accounts are allowed.');
       } else {
         setFormError(err?.message || 'Microsoft sign-in failed.');
       }
-    } finally {
       setLoading(false);
     }
   };
@@ -86,6 +99,7 @@ function AdminLoginContent() {
     e.preventDefault();
     setFieldErrors({});
     setFormError(null);
+    setSuccessMessage(null);
 
     if (mode === 'login') {
       const parsed = adminLoginSchema.safeParse({ email, password });
@@ -131,7 +145,17 @@ function AdminLoginContent() {
     setLoading(true);
     try {
       const user = await registerWithEmail(parsed.data);
-      redirectAfterAuth(user);
+      if (user?.requiresEmailVerification) {
+        setSuccessMessage(
+          user.message ||
+            'Registration successful. Please verify your @iitp.ac.in email and wait for Super Admin approval.'
+        );
+        setMode('login');
+        setPassword('');
+        setConfirmPassword('');
+      } else {
+        redirectAfterAuth(user);
+      }
     } catch (err) {
       setFormError(err?.message || 'Unable to register.');
     } finally {
@@ -212,6 +236,13 @@ function AdminLoginContent() {
               <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
                 <span>{formError}</span>
+              </div>
+            )}
+
+            {successMessage && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                <span>{successMessage}</span>
               </div>
             )}
 
@@ -346,7 +377,7 @@ function AdminLoginContent() {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                     className={cn(
                       'w-full pl-9 pr-10 py-2 rounded-xl border bg-slate-50/60 focus:bg-white text-sm focus:outline-none focus:border-amber-500',
                       fieldErrors.password ? 'border-rose-400' : 'border-slate-200'
@@ -376,7 +407,7 @@ function AdminLoginContent() {
                     type={showPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                     className={cn(
                       'w-full px-3.5 py-2 rounded-xl border bg-slate-50/60 focus:bg-white text-sm focus:outline-none focus:border-amber-500',
                       fieldErrors.confirmPassword ? 'border-rose-400' : 'border-slate-200'
@@ -399,32 +430,6 @@ function AdminLoginContent() {
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
-
-            {/* Quick Frontend Test Accounts */}
-            <div className="pt-3 border-t border-slate-100">
-              <p className="text-[11px] font-semibold text-slate-500 mb-2">
-                Quick Preview Accounts:
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { label: 'Super Admin', email: 'pic_nss@iitp.ac.in' },
-                  { label: 'Env. Cell Sec.', email: 'aditi_2301ce12@iitp.ac.in' },
-                  { label: 'Pending User', email: 'ananya_2401me18@iitp.ac.in' },
-                ].map((sample) => (
-                  <button
-                    key={sample.email}
-                    type="button"
-                    onClick={async () => {
-                      const user = await signInWithEmail({ email: sample.email });
-                      redirectAfterAuth(user);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-950 text-[11px] font-medium transition-colors cursor-pointer"
-                  >
-                    {sample.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           <p className="text-center text-xs text-slate-500">
@@ -452,3 +457,6 @@ export default function AdminLoginPage() {
     </Suspense>
   );
 }
+
+
+

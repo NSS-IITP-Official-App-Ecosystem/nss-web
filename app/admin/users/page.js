@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Search,
   Settings2,
@@ -27,6 +28,16 @@ export default function AdminUsersPage() {
   const [statusTab, setStatusTab] = useState('all');
   const [search, setSearch] = useState('');
   const [editingUser, setEditingUser] = useState(null);
+  const [actionError, setActionError] = useState(null);
+
+  const handleQuickStatus = async (userId, nextStatus) => {
+    setActionError(null);
+    try {
+      await quickSetUserStatus(userId, nextStatus);
+    } catch (err) {
+      setActionError(err?.message || 'Failed to update user status.');
+    }
+  };
 
   const wingMap = useMemo(() => {
     const map = new Map();
@@ -80,6 +91,12 @@ export default function AdminUsersPage() {
         </div>
 
         {/* Status Tabs & Search */}
+        {actionError && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+        )}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap gap-1.5">
             {[
@@ -197,7 +214,7 @@ export default function AdminUsersPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        quickSetUserStatus(user.id, ADMIN_STATUSES.APPROVED)
+                        handleQuickStatus(user.id, ADMIN_STATUSES.APPROVED)
                       }
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors"
                     >
@@ -210,7 +227,7 @@ export default function AdminUsersPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        quickSetUserStatus(user.id, ADMIN_STATUSES.REJECTED)
+                        handleQuickStatus(user.id, ADMIN_STATUSES.REJECTED)
                       }
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer transition-colors"
                     >

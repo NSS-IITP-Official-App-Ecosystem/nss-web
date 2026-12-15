@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -15,9 +15,11 @@ export default function AdminPendingPage() {
     hydrated,
     currentUser,
     signOut,
+    refreshWorkspace,
     demoPersonas,
     switchPersona,
   } = useAdmin();
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -31,7 +33,17 @@ export default function AdminPendingPage() {
   }, [hydrated, currentUser, router]);
 
   if (!hydrated || !currentUser) {
-    return (
+    const handleCheckStatus = async () => {
+    setChecking(true);
+    try {
+      await refreshWorkspace?.();
+      router.refresh();
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="w-8 h-8 border-3 border-amber-500 border-t-transparent rounded-full animate-spin" />
       </div>
@@ -43,6 +55,16 @@ export default function AdminPendingPage() {
   const handleSignOut = async () => {
     await signOut();
     router.push('/admin/login');
+  };
+
+  const handleCheckStatus = async () => {
+    setChecking(true);
+    try {
+      await refreshWorkspace?.();
+      router.refresh();
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -103,11 +125,12 @@ export default function AdminPendingPage() {
         <div className="flex flex-col sm:flex-row gap-3">
           <button
             type="button"
-            onClick={() => router.refresh()}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            disabled={checking}
+            onClick={handleCheckStatus}
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer disabled:opacity-60"
           >
-            <RefreshCw className="w-4 h-4" />
-            Check Status
+            <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
+            {checking ? 'Checking...' : 'Check Status'}
           </button>
           <button
             type="button"
