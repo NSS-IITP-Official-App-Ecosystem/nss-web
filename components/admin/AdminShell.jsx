@@ -15,7 +15,11 @@ import {
   ExternalLink,
   ChevronRight,
   Compass,
+  Droplets,
+  Handshake,
   History,
+  MessageSquareHeart,
+  UserCog,
 } from 'lucide-react';
 import { PERMISSIONS } from '@/lib/auth/constants';
 import { hasAnyPermission, hasPermission } from '@/lib/auth/permissions';
@@ -56,6 +60,24 @@ export default function AdminShell({
       ]),
     },
     {
+      label: 'Collaborations',
+      href: '/admin/collaborations',
+      icon: Handshake,
+      visible: hasPermission(access, PERMISSIONS.COLLABORATIONS_MANAGE),
+    },
+    {
+      label: 'Blood Requests',
+      href: '/admin/blood-requests',
+      icon: Droplets,
+      visible: hasPermission(access, PERMISSIONS.BLOOD_MANAGE),
+    },
+    {
+      label: 'Thanks & Suggestions',
+      href: '/admin/feedback',
+      icon: MessageSquareHeart,
+      visible: hasPermission(access, PERMISSIONS.FEEDBACK_MANAGE),
+    },
+    {
       label: 'Users & Access',
       href: '/admin/users',
       icon: Users,
@@ -70,6 +92,12 @@ export default function AdminShell({
       href: '/admin/audit-logs',
       icon: History,
       visible: hasPermission(access, PERMISSIONS.AUDIT_VIEW),
+    },
+    {
+      label: 'My Account',
+      href: '/admin/profile',
+      icon: UserCog,
+      visible: true,
     },
   ].filter((item) => item.visible);
 

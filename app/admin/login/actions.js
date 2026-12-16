@@ -9,6 +9,8 @@ import { isMissingSchemaObjectError } from '@/lib/auth/guards';
 import {
   adminLoginSchema,
   adminRegisterSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from '@/lib/validators/auth.schema';
 import { notifySuperAdminsOfPendingRequest } from '@/lib/email/admin-notifications';
 
@@ -243,5 +245,89 @@ export async function signOutAdminAction() {
   return {
     ok: true,
     redirectTo: '/admin/login',
+  };
+}
+
+export async function forgotPasswordAction(payload) {
+  const parsed = forgotPasswordSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message || 'Invalid email address.',
+      fieldErrors: extractZodErrors(parsed.error),
+    };
+  }
+
+  const { email } = parsed.data;
+  if (!isIitpEmail(email)) {
+    return {
+      ok: false,
+      error: `Only @${ALLOWED_DOMAIN} institutional email addresses are permitted.`,
+    };
+  }
+
+  const origin = await resolveSiteOrigin();
+  const supabase = await createClient();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=${encodeURIComponent('/admin/reset-password')}`,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: error.message || 'Unable to send password reset email.',
+    };
+  }
+
+  return {
+    ok: true,
+    message:
+      'If an account exists for this @iitp.ac.in email, a password reset link has been sent.',
+  };
+}
+
+export async function resetPasswordAction(payload) {
+  const parsed = resetPasswordSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message || 'Invalid password.',
+      fieldErrors: extractZodErrors(parsed.error),
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user || !isIitpEmail(user.email)) {
+    return {
+      ok: false,
+      error: 'Your reset session has expired. Please request a new password reset link.',
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: error.message || 'Failed to update password.',
+    };
+  }
+
+  const statusInfo = await fetchProfileStatus(supabase, user.id);
+  return {
+    ok: true,
+    redirectTo:
+      statusInfo.adminStatus === ADMIN_STATUSES.APPROVED
+        ? '/admin'
+        : '/admin/pending',
+    message: 'Password updated successfully.',
   };
 }
