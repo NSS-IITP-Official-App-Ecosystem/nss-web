@@ -59,6 +59,7 @@ function buildAccessFromSessionAndProfile(authUser, profile, permRow) {
       authUser.email.split('@')[0],
     email: authUser.email,
     rollNumber: profile?.roll_number || authUser.user_metadata?.roll_number || '',
+    phoneNumber: profile?.phone_number || '',
     role,
     adminStatus,
     admin_status: adminStatus,
@@ -141,7 +142,7 @@ export function AdminProvider({ children }) {
           .order('name', { ascending: true }),
         browserSupabase
           .from('profiles')
-          .select('id, full_name, roll_number, email, role, admin_status')
+          .select('id, full_name, roll_number, phone_number, email, role, admin_status')
           .eq('id', authUser.id)
           .maybeSingle(),
         browserSupabase

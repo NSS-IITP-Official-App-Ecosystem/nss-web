@@ -70,6 +70,7 @@ export async function updateSession(request) {
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const isAdminLoginRoute = pathname === '/admin/login';
   const isAdminPendingRoute = pathname === '/admin/pending';
+  const isAdminResetRoute = pathname === '/admin/reset-password';
   const isAuthCallbackRoute = pathname === '/auth/callback';
 
   // Exempt authenticated /admin Server Actions (excluding /admin/login) from the
@@ -162,7 +163,11 @@ export async function updateSession(request) {
         adminStatus = ADMIN_STATUSES.PENDING;
       }
 
-      if (adminStatus !== ADMIN_STATUSES.APPROVED && !isAdminPendingRoute) {
+      if (
+        adminStatus !== ADMIN_STATUSES.APPROVED &&
+        !isAdminPendingRoute &&
+        !isAdminResetRoute
+      ) {
         const pendingUrl = request.nextUrl.clone();
         pendingUrl.pathname = '/admin/pending';
         pendingUrl.search = '';
